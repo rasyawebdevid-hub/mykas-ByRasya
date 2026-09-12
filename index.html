@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Discord Web Clone - Chat & VC</title>
   
   <!-- FontAwesome -->
@@ -23,9 +23,31 @@
     body {
       display: flex;
       height: 100vh;
+      height: 100dvh; /* Adaptasi layar HP modern */
       background-color: #313338;
       color: #dbdee1;
       overflow: hidden;
+      position: relative;
+    }
+
+    /* Container untuk Sidebar (Fungsi Responsif) */
+    .sidebar-container {
+      display: flex;
+      height: 100%;
+      flex-shrink: 0;
+      z-index: 100;
+      transition: transform 0.3s ease;
+    }
+
+    /* Overlay Gelap untuk HP saat Menu Terbuka */
+    .mobile-overlay {
+      display: none;
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0.6);
+      z-index: 90;
+      opacity: 0;
+      transition: opacity 0.3s ease;
     }
 
     /* 1. Server Sidebar */
@@ -164,7 +186,7 @@
     }
 
     .user-actions i {
-      padding: 6px;
+      padding: 8px; /* Diperbesar sedikit agar mudah disentuh di HP */
       cursor: pointer;
       border-radius: 4px;
       color: #b5bac1;
@@ -202,12 +224,23 @@
       gap: 10px;
     }
 
+    .btn-mobile-menu {
+      display: none;
+      font-size: 18px;
+      cursor: pointer;
+      padding: 5px;
+    }
+
     .connection-status {
       font-size: 12px;
       padding: 4px 10px;
       border-radius: 12px;
       background-color: #1e1f22;
       color: #949ba4;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 150px;
     }
 
     .connection-status.online {
@@ -360,53 +393,111 @@
     .btn-action.success:hover { background: #1a8346; }
     .btn-action.danger { background: #da373c; }
     .btn-action.danger:hover { background: #a1282c; }
+
+    /* =========================================
+       MEDIA QUERIES (RESPONSIF UNTUK MOBILE) 
+       ========================================= */
+    @media (max-width: 768px) {
+      .btn-mobile-menu {
+        display: block; /* Tampilkan tombol menu di HP */
+      }
+
+      .sidebar-container {
+        position: absolute;
+        left: 0;
+        top: 0;
+        transform: translateX(-100%); /* Sembunyikan sidebar ke kiri */
+      }
+
+      .sidebar-container.open {
+        transform: translateX(0); /* Munculkan saat menu di-klik */
+        box-shadow: 2px 0 10px rgba(0,0,0,0.5);
+      }
+
+      .mobile-overlay.active {
+        display: block;
+        opacity: 1;
+      }
+
+      .channels-sidebar {
+        width: calc(100vw - 72px); /* Lebar channel mengikuti sisa layar */
+        max-width: 260px;
+      }
+
+      .chat-header {
+        padding: 0 10px;
+      }
+
+      .connection-status {
+        display: none; /* Sembunyikan tulisan status agar header tidak sempit */
+      }
+
+      .btn-action span {
+        display: none; /* Sembunyikan teks tombol di header, hanya sisakan ikon */
+      }
+
+      .btn-action {
+        padding: 8px 12px;
+      }
+
+      .video-grid {
+        grid-template-columns: 1fr; /* Video jadi atas-bawah di HP */
+        max-height: 50vh;
+      }
+    }
   </style>
 </head>
 <body>
 
-  <!-- Sidebar Kiri -->
-  <div class="server-sidebar">
-    <div class="server-icon active"><i class="fa-brands fa-discord"></i></div>
-    <div class="server-divider"></div>
-    <div class="server-icon"><i class="fa-solid fa-gamepad"></i></div>
-    <div class="server-icon"><i class="fa-solid fa-code"></i></div>
-  </div>
+  <!-- Overlay Gelap untuk Mobile -->
+  <div class="mobile-overlay" id="mobileOverlay" onclick="toggleMobileMenu()"></div>
 
-  <!-- Channel Sidebar -->
-  <div class="channels-sidebar">
-    <div>
-      <div class="server-header">
-        <span>Ruang Kumpul</span>
-        <i class="fa-solid fa-chevron-down"></i>
-      </div>
-
-      <div class="channel-list">
-        <div class="channel-category">Text Channels</div>
-        <div class="channel-item active">
-          <i class="fa-solid fa-hashtag"></i>
-          <span>general</span>
-        </div>
-
-        <div class="channel-category" style="margin-top: 14px;">Voice & Video</div>
-        <div class="channel-item" onclick="startCallPrompt()">
-          <i class="fa-solid fa-video"></i>
-          <span>Hubungkan VC</span>
-        </div>
-      </div>
+  <!-- Sidebar (Dibungkus Container agar bisa disembunyikan di Mobile) -->
+  <div class="sidebar-container" id="sidebarContainer">
+    <!-- Sidebar Kiri -->
+    <div class="server-sidebar">
+      <div class="server-icon active"><i class="fa-brands fa-discord"></i></div>
+      <div class="server-divider"></div>
+      <div class="server-icon"><i class="fa-solid fa-gamepad"></i></div>
+      <div class="server-icon"><i class="fa-solid fa-code"></i></div>
     </div>
 
-    <!-- Profil Pengguna -->
-    <div class="user-profile-bar">
-      <div class="user-info">
-        <div class="user-avatar" id="localAvatar">U</div>
-        <div class="user-text">
-          <div id="displayUsername" style="font-weight: bold;">User</div>
-          <div class="tag" id="displayPeerId" onclick="copyId()" title="Klik untuk salin ID">Memuat ID...</div>
+    <!-- Channel Sidebar -->
+    <div class="channels-sidebar">
+      <div>
+        <div class="server-header">
+          <span>Ruang Kumpul</span>
+          <i class="fa-solid fa-chevron-down"></i>
+        </div>
+
+        <div class="channel-list">
+          <div class="channel-category">Text Channels</div>
+          <div class="channel-item active" onclick="toggleMobileMenu()">
+            <i class="fa-solid fa-hashtag"></i>
+            <span>general</span>
+          </div>
+
+          <div class="channel-category" style="margin-top: 14px;">Voice & Video</div>
+          <div class="channel-item" onclick="startCallPrompt(); toggleMobileMenu();">
+            <i class="fa-solid fa-video"></i>
+            <span>Hubungkan VC</span>
+          </div>
         </div>
       </div>
-      <div class="user-actions">
-        <i class="fa-solid fa-microphone" id="btnMic" onclick="toggleMic()" title="Mute/Unmute"></i>
-        <i class="fa-solid fa-video" id="btnCam" onclick="toggleCam()" title="Kamera On/Off"></i>
+
+      <!-- Profil Pengguna -->
+      <div class="user-profile-bar">
+        <div class="user-info">
+          <div class="user-avatar" id="localAvatar">U</div>
+          <div class="user-text">
+            <div id="displayUsername" style="font-weight: bold;">User</div>
+            <div class="tag" id="displayPeerId" onclick="copyId()" title="Klik untuk salin ID">Memuat ID...</div>
+          </div>
+        </div>
+        <div class="user-actions">
+          <i class="fa-solid fa-microphone" id="btnMic" onclick="toggleMic()" title="Mute/Unmute"></i>
+          <i class="fa-solid fa-video" id="btnCam" onclick="toggleCam()" title="Kamera On/Off"></i>
+        </div>
       </div>
     </div>
   </div>
@@ -415,16 +506,18 @@
   <div class="main-area">
     <div class="chat-header">
       <div class="header-left">
+        <!-- Tombol Menu Khusus HP -->
+        <i class="fa-solid fa-bars btn-mobile-menu" onclick="toggleMobileMenu()"></i>
         <i class="fa-solid fa-hashtag"></i>
         <span>general</span>
-        <span class="connection-status" id="connStatus">Menghubungkan ke server sinyal...</span>
+        <span class="connection-status" id="connStatus">Menghubungkan ke server...</span>
       </div>
       <div class="vc-bar">
-        <button class="btn-action" onclick="copyId()">
-          <i class="fa-solid fa-copy"></i> Salin ID Saya
+        <button class="btn-action" onclick="copyId()" title="Salin ID Saya">
+          <i class="fa-solid fa-copy"></i> <span>Salin ID</span>
         </button>
-        <button class="btn-action success" id="btnVC" onclick="startCallPrompt()">
-          <i class="fa-solid fa-phone"></i> Hubungkan Teman
+        <button class="btn-action success" id="btnVC" onclick="startCallPrompt()" title="Hubungkan Teman">
+          <i class="fa-solid fa-phone"></i> <span>Hubungkan</span>
         </button>
       </div>
     </div>
@@ -452,9 +545,9 @@
           </div>
           <div class="msg-body">
             <strong>Cara Menghubungkan:</strong><br/>
-            1. Salin ID Anda dengan tombol <strong>"Salin ID Saya"</strong> di atas.<br/>
+            1. Salin ID Anda dengan tombol <strong>Salin ID</strong> di atas.<br/>
             2. Kirim ID tersebut ke teman Anda (atau buka di tab/jendela terpisah).<br/>
-            3. Teman Anda menekan <strong>"Hubungkan Teman"</strong> dan menempelkan ID Anda. Chat & Video akan langsung terhubung!
+            3. Teman Anda menekan <strong>Hubungkan</strong> dan menempelkan ID Anda. Chat & Video akan langsung terhubung!
           </div>
         </div>
       </div>
@@ -463,8 +556,8 @@
     <!-- Input Pesan -->
     <div class="chat-input-area">
       <div class="input-box-wrapper">
-        <input type="text" id="inputChat" placeholder="Kirim pesan ke #general (Tekan Enter)" onkeydown="if(event.key==='Enter') sendChatMessage()" />
-        <i class="fa-solid fa-paper-plane" style="color: #5865f2; cursor: pointer;" onclick="sendChatMessage()"></i>
+        <input type="text" id="inputChat" placeholder="Kirim pesan ke #general" onkeydown="if(event.key==='Enter') sendChatMessage()" />
+        <i class="fa-solid fa-paper-plane" style="color: #5865f2; cursor: pointer; padding: 5px;" onclick="sendChatMessage()"></i>
       </div>
     </div>
   </div>
@@ -473,8 +566,8 @@
     let myId = null;
     let username = "User_" + Math.floor(100 + Math.random() * 900);
     let peer = null;
-    let activeConn = null; // Koneksi data/chat P2P
-    let activeCall = null; // Panggilan video/audio P2P
+    let activeConn = null; 
+    let activeCall = null; 
     let localStream = null;
     let isMuted = false;
     let isCamOff = false;
@@ -497,7 +590,18 @@
     nameMe.innerText = username;
     localAvatar.innerText = username.charAt(0).toUpperCase();
 
-    // 1. Inisialisasi PeerJS dengan Server STUN Google (Mendukung beda WiFi/Jaringan)
+    // -- FUNGSI TOGGLE MENU MOBILE --
+    function toggleMobileMenu() {
+      const sidebar = document.getElementById('sidebarContainer');
+      const overlay = document.getElementById('mobileOverlay');
+      // Hanya aktif jika lebar layar HP
+      if (window.innerWidth <= 768) {
+        sidebar.classList.toggle('open');
+        overlay.classList.toggle('active');
+      }
+    }
+
+    // 1. Inisialisasi PeerJS dengan Server STUN Google 
     function initPeer() {
       peer = new Peer({
         config: {
@@ -510,8 +614,8 @@
 
       peer.on('open', (id) => {
         myId = id;
-        displayPeerId.innerText = "ID: " + id.substring(0, 8) + "... (Salin)";
-        connStatus.innerText = "Online (Siap terhubung)";
+        displayPeerId.innerText = "ID: " + id.substring(0, 8) + "...";
+        connStatus.innerText = "Online";
         connStatus.classList.add("online");
       });
 
@@ -587,9 +691,9 @@
       activeConn = conn;
 
       conn.on('open', () => {
-        connStatus.innerText = "Terhubung dengan teman!";
+        connStatus.innerText = "Terhubung!";
         connStatus.classList.add("online");
-        btnVC.innerText = "Tutup Sambungan";
+        btnVC.innerHTML = `<i class="fa-solid fa-phone-slash"></i> <span>Tutup</span>`;
         btnVC.classList.remove("success");
         btnVC.classList.add("danger");
 
@@ -637,7 +741,7 @@
       if (activeConn && activeConn.open) {
         activeConn.send({ type: 'chat', sender: username, text: text });
       } else {
-        renderSystemNotice("Pesan tidak terkirim ke orang lain (Anda belum terhubung dengan siapapun).");
+        renderSystemNotice("Pesan tidak terkirim (Anda belum terhubung).");
       }
 
       inputChat.value = "";
@@ -687,10 +791,10 @@
       activeConn = null;
       videoGrid.style.display = "none";
       remoteBox.style.display = "none";
-      btnVC.innerText = "Hubungkan Teman";
+      btnVC.innerHTML = `<i class="fa-solid fa-phone"></i> <span>Hubungkan</span>`;
       btnVC.classList.remove("danger");
       btnVC.classList.add("success");
-      connStatus.innerText = "Online (Siap terhubung)";
+      connStatus.innerText = "Online";
     }
 
     // Toggle Mic & Kamera
@@ -720,7 +824,7 @@
         return;
       }
       navigator.clipboard.writeText(myId).then(() => {
-        alert("ID Anda berhasil disalin:\n" + myId + "\n\nKirimkan ID ini ke teman Anda!");
+        alert("ID berhasil disalin!\n" + myId);
       }).catch(() => {
         prompt("Salin manual ID ini:", myId);
       });
