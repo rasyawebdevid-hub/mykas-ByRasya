@@ -1,0 +1,55 @@
+CREATE DATABASE IF NOT EXISTS mykas_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE mykas_db;
+
+CREATE TABLE IF NOT EXISTS users (
+ id INT AUTO_INCREMENT PRIMARY KEY,
+ username VARCHAR(60) NOT NULL UNIQUE,
+ password VARCHAR(255) NOT NULL,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS students (
+ id INT AUTO_INCREMENT PRIMARY KEY,
+ name VARCHAR(120) NOT NULL,
+ student_no VARCHAR(40) NOT NULL UNIQUE,
+ phone VARCHAR(30) DEFAULT NULL,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS payments (
+ id INT AUTO_INCREMENT PRIMARY KEY,
+ student_id INT NOT NULL,
+ amount INT NOT NULL,
+ period VARCHAR(120) NOT NULL,
+ paid_at DATE NOT NULL,
+ note TEXT DEFAULT NULL,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ CONSTRAINT fk_payments_student FOREIGN KEY(student_id) REFERENCES students(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS expenses (
+ id INT AUTO_INCREMENT PRIMARY KEY,
+ title VARCHAR(150) NOT NULL,
+ amount INT NOT NULL,
+ spent_at DATE NOT NULL,
+ category VARCHAR(80) NOT NULL DEFAULT 'Lainnya',
+ note TEXT DEFAULT NULL,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS settings (
+ `key` VARCHAR(80) PRIMARY KEY,
+ value TEXT NOT NULL
+) ENGINE=InnoDB;
+
+-- Login awal: admin / password
+-- Hash password "password" (bcrypt)
+INSERT INTO users(username,password) VALUES
+('admin','$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi.')
+ON DUPLICATE KEY UPDATE username=username;
+
+INSERT INTO settings(`key`,value) VALUES
+('class_name','Kelas Perkuliahan'),
+('weekly_fee','3000'),
+('arrears_periods','4')
+ON DUPLICATE KEY UPDATE value=VALUES(value);
